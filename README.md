@@ -95,15 +95,14 @@ These are proposed actions, not measured campaign outcomes. The project does not
 
 ## Repository Structure
 
-- `customer_intelligence_system.sql` — RFM metric calculation, scoring, and segmentation.
+- `customer_intelligence_system.sql` — customer-level RFM output, segment-level summary (customer and revenue shares plus average metrics), and top-20 customer analysis.
 - `Documentation/Business_Insights.md` — Segment-level business actions.
 - `Dataset/dataset_info.md` — Dataset source and fields.
 - `Screenshots/` — Reserved for query-output evidence; upload actual screenshots before presenting these as evidence.
 
 ## Future Improvements
 
-- Validate segment counts and monetary totals against query output.
-- Add segment-size and revenue-contribution summaries.
+- Run the segment summary and top-customer queries in MySQL, then record verified results and capture genuine query-output screenshots.
 - Add Customer Lifetime Value (CLV) analysis.
 - Build an interactive dashboard.
 - Automate segmentation refresh and integrate with a CRM system.
