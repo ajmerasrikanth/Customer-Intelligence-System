@@ -21,6 +21,8 @@ Dataset : Online Retail Dataset
 =========================================================
 */
 
+-- RFM scope: identifiable customers with positive, non-cancelled purchase rows.
+-- Invoice numbers beginning with C are treated as cancellations.
 -- Step 1: Customer Metrics
 -- Calculate customer-level purchase metrics.
 -- • This CTE computes:
@@ -37,6 +39,10 @@ SELECT
      COUNT(DISTINCT invoice) AS frequency,
      ROUND(SUM(quantity * price),2) AS monetary
 FROM chgpt
+WHERE customer_id IS NOT NULL
+  AND invoice NOT LIKE 'C%'
+  AND quantity > 0
+  AND price > 0
 GROUP BY customer_id 
 ),
   
@@ -54,6 +60,10 @@ reference_date AS
 SELECT 
      MAX(invoicedate) AS reference_date
 FROM chgpt
+WHERE customer_id IS NOT NULL
+  AND invoice NOT LIKE 'C%'
+  AND quantity > 0
+  AND price > 0
 ),
 
 -- ==========================================================
@@ -114,9 +124,12 @@ FROM base_rfm
 customer_segments AS
 (
 SELECT 
-     customer_id, 
-     recency_score, 
-     frequency_score, 
+     customer_id,
+     recency_days,
+     frequency,
+     monetary,
+     recency_score,
+     frequency_score,
      monetary_score,
 CASE
      WHEN recency_score >= 4
@@ -149,10 +162,13 @@ END AS customer_segment
 FROM rfm_score)
 
 SELECT 
-      customer_id, 
-      recency_score, 
-      frequency_score, 
-      monetary_score, 
+      customer_id,
+      recency_days,
+      frequency,
+      monetary,
+      recency_score,
+      frequency_score,
+      monetary_score,
       customer_segment 
 FROM customer_segments;
     
