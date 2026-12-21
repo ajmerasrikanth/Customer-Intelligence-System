@@ -171,90 +171,121 @@ SELECT
       monetary_score,
       customer_segment 
 FROM customer_segments;
-    
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- ==========================================================
+-- Step 6: Segment-Level Summary
+-- Purpose:
+-- Summarize customer distribution and value by segment.
+-- Revenue contribution is calculated from the same positive,
+-- non-cancelled purchase rows used in the RFM workflow.
+-- ==========================================================
+
+WITH customer_metrics AS
+(
+    SELECT
+        customer_id,
+        MAX(invoicedate) AS last_purchase_date,
+        COUNT(DISTINCT invoice) AS frequency,
+        ROUND(SUM(quantity * price), 2) AS monetary
+    FROM chgpt
+    WHERE customer_id IS NOT NULL
+      AND invoice NOT LIKE 'C%'
+      AND quantity > 0
+      AND price > 0
+    GROUP BY customer_id
+),
+reference_date AS
+(
+    SELECT MAX(invoicedate) AS reference_date
+    FROM chgpt
+    WHERE customer_id IS NOT NULL
+      AND invoice NOT LIKE 'C%'
+      AND quantity > 0
+      AND price > 0
+),
+base_rfm AS
+(
+    SELECT
+        customer_id,
+        frequency,
+        monetary,
+        DATEDIFF(reference_date, last_purchase_date) AS recency_days
+    FROM customer_metrics
+    CROSS JOIN reference_date
+),
+rfm_score AS
+(
+    SELECT
+        customer_id,
+        frequency,
+        monetary,
+        recency_days,
+        NTILE(5) OVER (ORDER BY recency_days DESC) AS recency_score,
+        NTILE(5) OVER (ORDER BY frequency ASC) AS frequency_score,
+        NTILE(5) OVER (ORDER BY monetary ASC) AS monetary_score
+    FROM base_rfm
+),
+customer_segments AS
+(
+    SELECT
+        customer_id,
+        frequency,
+        monetary,
+        recency_days,
+        recency_score,
+        frequency_score,
+        monetary_score,
+        CASE
+            WHEN recency_score >= 4
+             AND frequency_score >= 4
+             AND monetary_score >= 4 THEN 'VIP'
+            WHEN recency_score >= 4
+             AND frequency_score >= 4
+             AND monetary_score < 4 THEN 'Loyal'
+            WHEN recency_score <= 2
+             AND (frequency_score >= 4 OR monetary_score >= 4) THEN 'At Risk'
+            WHEN recency_score <= 2
+             AND frequency_score <= 2
+             AND monetary_score <= 2 THEN 'Lost'
+            WHEN recency_score >= 4
+             AND frequency_score = 1
+             AND monetary_score = 1 THEN 'New'
+            ELSE 'Regular'
+        END AS customer_segment
+    FROM rfm_score
+)
+SELECT
+    customer_segment,
+    COUNT(*) AS customer_count,
+    ROUND(SUM(monetary), 2) AS segment_revenue,
+    ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS customer_percentage,
+    ROUND(100.0 * SUM(monetary) / SUM(SUM(monetary)) OVER (), 2) AS revenue_percentage,
+    ROUND(AVG(frequency), 2) AS avg_purchase_frequency,
+    ROUND(AVG(recency_days), 2) AS avg_recency_days
+FROM customer_segments
+GROUP BY customer_segment
+ORDER BY segment_revenue DESC;
+
+
+-- ==========================================================
+-- Step 7: Top 20 Customers by Monetary Value
+-- Purpose:
+-- Identify the highest-spending customers in the analyzed
+-- period. Monetary value uses quantity * price and excludes
+-- cancellation and invalid purchase rows, matching RFM scope.
+-- ==========================================================
+
+SELECT
+    customer_id,
+    COUNT(DISTINCT invoice) AS frequency,
+    ROUND(SUM(quantity * price), 2) AS monetary,
+    MAX(invoicedate) AS last_purchase_date
+FROM chgpt
+WHERE customer_id IS NOT NULL
+  AND invoice NOT LIKE 'C%'
+  AND quantity > 0
+  AND price > 0
+GROUP BY customer_id
+ORDER BY monetary DESC
+LIMIT 20;
