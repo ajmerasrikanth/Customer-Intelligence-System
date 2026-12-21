@@ -17,3 +17,15 @@ The following are proposed actions based on the segment definitions in the SQL s
 - The labels depend on the CASE rules in `customer_intelligence_system.sql`. They should be validated with segment counts and sample customers before operational use.
 - A low-recency score means a longer time since the latest purchase relative to other customers in this dataset; it does not by itself prove that a customer has churned.
 - The current analysis does not measure campaign effectiveness, incremental revenue, customer lifetime value, or marketing ROI.
+
+## Metrics to validate after running the SQL
+
+The SQL script now includes a segment-level summary with:
+
+- Customer count and percentage by segment.
+- Segment monetary total and percentage of total monetary value.
+- Average purchase frequency and average recency in days.
+
+It also includes a top-20 customer query ranked by monetary value. These outputs should be run against the working MySQL table `chgpt` before adding numerical claims or business conclusions to this document.
+
+**Metric definition:** monetary value is calculated as `SUM(quantity * price)` from valid, positive, non-cancelled item rows. It is not the same as payment value and does not include shipping charges.
