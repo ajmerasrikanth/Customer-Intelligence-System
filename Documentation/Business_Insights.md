@@ -1,13 +1,19 @@
-# Business Insights
+# Business Insights and Segment Actions
 
-- VIP customers should receive exclusive rewards and loyalty benefits.
+The following are proposed actions based on the segment definitions in the SQL script. They are recommendations, not evidence that a campaign has already improved retention or revenue.
 
-- At Risk customers should receive retention campaigns and personalized offers.
+| Segment | Behaviour represented by the SQL rules | Suggested business action |
+|---|---|---|
+| VIP | High recency, frequency, and monetary scores | Consider exclusive loyalty benefits, priority support, and relevant product recommendations. |
+| Loyal | High recency and frequency, with a lower monetary score than VIP | Test cross-sell and upsell recommendations that fit prior purchases. |
+| At Risk | Low recency score with a high frequency or monetary score | Prioritize retention outreach; investigate the customer's previous value and time since last purchase. |
+| Lost | Low recency, frequency, and monetary scores | Consider a targeted win-back test, subject to expected campaign economics. |
+| New | High recency with the lowest frequency and monetary scores | Provide onboarding and relevant next-purchase recommendations. |
+| Regular | Does not meet the other segment rules | Continue suitable lifecycle communication and monitor changes in behaviour. |
 
-- Loyal customers should receive upsell and cross-sell recommendations.
+## Interpretation cautions
 
-- Lost customers can be targeted with win-back campaigns.
-
-- New customers should receive onboarding and welcome offers.
-
-- Regular customers should continue receiving standard marketing communication.
+- RFM scores are relative quintiles calculated within the analyzed dataset using `NTILE(5)`; they are not fixed monetary or time thresholds.
+- The labels depend on the CASE rules in `customer_intelligence_system.sql`. They should be validated with segment counts and sample customers before operational use.
+- A low-recency score means a longer time since the latest purchase relative to other customers in this dataset; it does not by itself prove that a customer has churned.
+- The current analysis does not measure campaign effectiveness, incremental revenue, customer lifetime value, or marketing ROI.
