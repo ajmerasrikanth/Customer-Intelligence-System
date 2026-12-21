@@ -2,118 +2,108 @@
 
 ## Project Overview
 
-This project builds a Customer Intelligence System using RFM (Recency, Frequency, Monetary) Analysis to classify customers into meaningful business segments.
+This project uses SQL-based RFM (Recency, Frequency, Monetary) analysis to group customers by purchasing behaviour and support targeted customer-retention decisions.
 
-The system identifies customers as VIP, Loyal, At Risk, Lost, New, and Regular, making customer behavior easier for business teams to understand.
-
-The primary objective of this project is to help the marketing team identify high-value customers, prioritize customer retention efforts, and design targeted marketing campaigns.
-
-By segmenting customers based on purchasing behavior, the business can invest its marketing budget more effectively, improve customer retention, and achieve a higher return on investment (ROI).
-
----
+The SQL workflow calculates customer-level metrics, scores customers using five quantiles, and assigns six business segments: VIP, Loyal, At Risk, Lost, New, and Regular.
 
 ## Business Problem
 
-Marketing teams often treat all customers the same despite significant differences in purchasing behavior.
-
-Without customer segmentation, it becomes difficult to identify high-value customers, detect customers at risk of churn, and prioritize marketing efforts effectively.
-
-As a result, marketing campaigns become less personalized, customer retention decreases, and marketing budgets may be spent on the wrong customers, reducing overall marketing ROI.
-
----
+Treating every customer identically makes it difficult to identify valuable customers, prioritize retention activity, and allocate marketing effort efficiently. RFM segmentation provides a structured way to distinguish customers by how recently and frequently they purchased and how much they spent.
 
 ## Project Objectives
 
 - Identify high-value customers.
-- Classify customers into meaningful business segments.
-- Support targeted marketing campaigns.
-- Improve customer retention.
-- Enable data-driven business decisions.
-- Increase marketing ROI.
-
----
+- Identify customers who may need retention or win-back activity.
+- Classify customers into actionable segments.
+- Support targeted marketing and customer-retention decisions.
 
 ## Dataset
 
-**Dataset:** Online Retail Dataset
+- **Dataset:** Online Retail Dataset
+- **Source:** UCI Machine Learning Repository
+- **Working table used by the SQL script:** `chgpt`
+- **Fields used:** `Invoice`, `CustomerID`, `InvoiceDate`, `Quantity`, `Price`, and `Country`.
 
-**Columns Used**
+The SQL script excludes rows with missing customer IDs, cancellation invoices (invoice numbers beginning with `C`), non-positive quantities, and non-positive prices from the RFM calculations. This keeps the scoring focused on identifiable customers and positive purchase transactions.
 
-- Invoice
-- CustomerID
-- InvoiceDate
-- Quantity
-- Price
-- Country
+## RFM Method
 
----
+| Metric | Definition | Calculation |
+|---|---|---|
+| Recency | How recently a customer purchased | Days between the dataset's latest valid purchase date and the customer's latest purchase date |
+| Frequency | How often a customer purchased | Count of distinct invoice numbers |
+| Monetary | How much a customer spent | Sum of quantity multiplied by price |
+
+Each metric is divided into five relative groups using `NTILE(5)`. Higher recency scores represent more recent purchases; higher frequency and monetary scores represent greater purchase frequency and spend.
+
+These are relative scores within this dataset, not fixed business thresholds. The segment labels are rule-based interpretations of those scores and should be reviewed against business context before campaigns are launched.
+
+## Customer Segments
+
+- **VIP:** Recent, frequent, high-spending customers.
+- **Loyal:** Recent, frequent customers whose monetary score is below the VIP threshold.
+- **At Risk:** Less-recent customers who previously had high frequency or monetary scores.
+- **Lost:** Less-recent customers with low frequency and monetary scores.
+- **New:** Very recent customers with the lowest frequency and monetary scores.
+- **Regular:** Customers who do not meet the other segment rules.
 
 ## SQL Concepts Used
 
 - Common Table Expressions (CTEs)
-- Aggregate Functions
-- Window Functions
-- NTILE()
-- CASE WHEN
-- CROSS JOIN
-- DATEDIFF()
-- GROUP BY
-- ORDER BY
+- Aggregate functions
+- Window functions
+- `NTILE(5)`
+- `CASE WHEN`
+- `CROSS JOIN`
+- `DATEDIFF()`
+- `GROUP BY`
 
-## Project Architecture
+## Project Workflow
 
 ```
 Online Retail Dataset
-        │
-        ▼
+        |
+        v
+Valid Purchase Rows
+        |
+        v
 Customer Metrics
-        │
-        ▼
-Reference Date
-        │
-        ▼
-Base RFM
-        │
-        ▼
-RFM Score
-        │
-        ▼
-Customer Segments
-        │
-        ▼
-Business Insights
+        |
+        v
+Reference Date and Recency
+        |
+        v
+RFM Scores (five quantiles)
+        |
+        v
+Rule-Based Customer Segments
+        |
+        v
+Business Recommendations
 ```
 
+## Business Actions
 
+- VIP: Consider loyalty benefits and priority support.
+- Loyal: Consider relevant cross-sell and upsell recommendations.
+- At Risk: Prioritize retention outreach and investigate reasons for reduced activity.
+- Lost: Test win-back campaigns where the economics justify the effort.
+- New: Provide onboarding and relevant next-purchase recommendations.
+- Regular: Continue appropriate lifecycle communication and monitor movement between segments.
 
+These are proposed actions, not measured campaign outcomes. The project does not currently demonstrate uplift, retention improvement, or marketing ROI.
 
-## Customer Segments
+## Repository Structure
 
-- VIP
-- Loyal
-- At Risk
-- Lost
-- New
-- Regular
-
----
-
-## Business Value
-
-This project enables the marketing team to:
-
-- Identify valuable customers.
-- Detect customers at risk.
-- Improve customer retention.
-- Allocate marketing budget effectively.
-- Increase ROI through targeted campaigns.
-
----
+- `customer_intelligence_system.sql` — RFM metric calculation, scoring, and segmentation.
+- `Documentation/Business_Insights.md` — Segment-level business actions.
+- `Dataset/dataset_info.md` — Dataset source and fields.
+- `Screenshots/` — Reserved for query-output evidence; upload actual screenshots before presenting these as evidence.
 
 ## Future Improvements
 
-- Add Customer Lifetime Value (CLV)
-- Build an interactive Power BI Dashboard
-- Automate the segmentation process
-- Schedule automatic data refresh
-- Integrate with CRM systems
+- Validate segment counts and monetary totals against query output.
+- Add segment-size and revenue-contribution summaries.
+- Add Customer Lifetime Value (CLV) analysis.
+- Build an interactive dashboard.
+- Automate segmentation refresh and integrate with a CRM system.
